@@ -51,6 +51,10 @@ class FileSelector:
             raise ValueError(f"Not a file selector: '{spec}'")
         
         file_path_str = spec[5:].strip()  # Remove "file:" prefix
+        # Unwrap optional quoting (for paths containing commas)
+        if len(file_path_str) >= 2 and file_path_str[0] == file_path_str[-1] \
+                and file_path_str[0] in ('"', "'"):
+            file_path_str = file_path_str[1:-1]
         if not file_path_str:
             raise ValueError("File selector missing file path: 'file:'")
         
@@ -337,8 +341,13 @@ class FileSelector:
         result = range_str
         expanded_files = []  # Track what files were expanded for pretty output
         
-        # Find all file: patterns
-        file_pattern = re.compile(r'file:([^\s,]+)', re.IGNORECASE)
+        # Find all file: patterns. Paths may contain SPACES (macOS, Dropbox,
+        # "My Documents"...), so the path runs to the next comma -- the range
+        # string's separator -- not to the next whitespace. Paths that
+        # themselves contain commas can be wrapped in single or double
+        # quotes: file:'weird, name.txt'
+        file_pattern = re.compile(
+            r"""file:(?:'[^']*'|"[^"]*"|[^,]+)""", re.IGNORECASE)
         
         for match in file_pattern.finditer(range_str):
             file_selector = match.group(0)

@@ -170,6 +170,54 @@ def test_cwd_fallback_resolution():
     return passed == len(checks)
 
 
+def test_paths_with_spaces():
+    """file: selector paths may contain spaces; commas need quoting."""
+    print("=== Testing Paths with Spaces ===")
+
+    import tempfile
+
+    from pdf_manipulator.core.page_range.file_selector import FileSelector
+
+    checks = []
+    with tempfile.TemporaryDirectory() as tmpdir:
+        # Spaces at every directory level, like macOS/Dropbox reality
+        spaced_dir = Path(tmpdir) / "2026 Freight and Cold" / "01 Extracting"
+        spaced_dir.mkdir(parents=True)
+
+        spec_file = spaced_dir / "city patterns.txt"
+        spec_file.write_text("1-3\n7\n", encoding='utf-8')
+
+        selector = FileSelector(base_path=spaced_dir)
+
+        # Absolute spaced path
+        expanded = selector.expand_file_selectors(f"file:{spec_file}")
+        checks.append((expanded == "1-3,7", "absolute path with spaces"))
+
+        # Spaced path mixed with other specs in one range string
+        expanded = selector.expand_file_selectors(f"5,file:{spec_file},9")
+        checks.append((expanded == "5,1-3,7,9", "spaced path amid comma specs"))
+
+        # Relative spaced filename (resolves via base_path)
+        expanded = selector.expand_file_selectors("file:city patterns.txt")
+        checks.append((expanded == "1-3,7", "relative filename with a space"))
+
+        # A path CONTAINING a comma requires quoting
+        comma_file = spaced_dir / "weird, name.txt"
+        comma_file.write_text("42\n", encoding='utf-8')
+        expanded = selector.expand_file_selectors(f"file:'{comma_file}'")
+        checks.append((expanded == "42", "quoted path containing a comma"))
+
+    passed = 0
+    for ok, description in checks:
+        marker = "✓" if ok else "✗"
+        print(f"  {marker} {description}")
+        if ok:
+            passed += 1
+
+    print(f"paths with spaces: {passed}/{len(checks)} passed\n")
+    return passed == len(checks)
+
+
 def main():
     tests = [
         test_inline_comment_stripped,
@@ -177,6 +225,7 @@ def main():
         test_specs_load_verbatim,
         test_expansion_echo_survives_rich_markup,
         test_cwd_fallback_resolution,
+        test_paths_with_spaces,
     ]
 
     passed = 0
