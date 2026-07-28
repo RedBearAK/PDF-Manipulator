@@ -61,13 +61,38 @@ class FileSelector:
         return self._load_page_specs_from_file(file_path)
     
     def _resolve_file_path(self, file_path_str: str) -> Path:
-        """Resolve file path relative to base path."""
+        """
+        Resolve a file selector path with layered fallback.
+
+        Absolute paths are used as-is. Relative paths are tried against the
+        PDF's directory first (pattern files usually travel with the
+        documents they describe), then against the current working directory
+        (conventional shell semantics for scripts running elsewhere). When
+        the cwd fallback is used, a dim note says so; the PDF-directory copy
+        always wins when both exist, preserving historical behavior.
+
+        Returns the first existing candidate, or the PDF-directory candidate
+        when neither exists so the not-found error can name both locations.
+        """
         file_path = Path(file_path_str)
-        
+
         if file_path.is_absolute():
             return file_path
-        else:
-            return self.base_path / file_path
+
+        pdf_dir_candidate = self.base_path / file_path
+        if pdf_dir_candidate.exists():
+            return pdf_dir_candidate
+
+        cwd_candidate = Path.cwd() / file_path
+        if cwd_candidate.exists():
+            console.print(f"[dim]Pattern file resolved from current directory: "
+                            f"{cwd_candidate}[/dim]")
+            return cwd_candidate
+
+        # Neither exists: return the primary candidate, remembering the
+        # alternative so the error message can list everything tried
+        self._last_failed_fallback = cwd_candidate
+        return pdf_dir_candidate
     
     def _load_page_specs_from_file(self, file_path: Path) -> list[str]:
         """
@@ -95,6 +120,12 @@ class FileSelector:
         
         # Validate file exists and is readable
         if not file_path.exists():
+            fallback = getattr(self, '_last_failed_fallback', None)
+            if fallback is not None and fallback != file_path:
+                raise ValueError(
+                    f"Page specification file not found: {file_path}\n"
+                    f"(also tried the current directory: {fallback})"
+                )
             raise ValueError(f"Page specification file not found: {file_path}")
         
         if not file_path.is_file():

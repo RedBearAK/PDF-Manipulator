@@ -110,12 +110,73 @@ def test_expansion_echo_survives_rich_markup():
     return ok
 
 
+def test_cwd_fallback_resolution():
+    """Relative file: paths try the PDF's directory, then the cwd."""
+    print("=== Testing cwd Fallback Resolution ===")
+
+    import os
+    import tempfile
+
+    from pdf_manipulator.core.page_range.file_selector import FileSelector
+
+    checks = []
+    original_cwd = os.getcwd()
+    try:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            pdf_dir = Path(tmpdir) / "pdfs"
+            work_dir = Path(tmpdir) / "work"
+            pdf_dir.mkdir()
+            work_dir.mkdir()
+            os.chdir(work_dir)
+
+            selector = FileSelector(base_path=pdf_dir)
+
+            # 1. Only in cwd -> found via fallback
+            (work_dir / "only_cwd.txt").write_text("1-3\n", encoding='utf-8')
+            expanded = selector.expand_file_selectors("file:only_cwd.txt")
+            checks.append((expanded == "1-3", "cwd-only file found via fallback"))
+
+            # 2. In BOTH -> the PDF directory copy wins (historical behavior)
+            (pdf_dir / "both.txt").write_text("5\n", encoding='utf-8')
+            (work_dir / "both.txt").write_text("99\n", encoding='utf-8')
+            expanded = selector.expand_file_selectors("file:both.txt")
+            checks.append((expanded == "5", "PDF-directory copy wins when both exist"))
+
+            # 3. In neither -> error names BOTH attempted locations
+            try:
+                selector.expand_file_selectors("file:nowhere.txt")
+                checks.append((False, "missing file should have raised"))
+            except ValueError as e:
+                message = str(e)
+                both_named = str(pdf_dir) in message and str(work_dir) in message
+                checks.append((both_named, "error names both attempted locations"))
+
+            # 4. Absolute paths bypass the fallback entirely
+            absolute = pdf_dir / "abs.txt"
+            absolute.write_text("7\n", encoding='utf-8')
+            expanded = selector.expand_file_selectors(f"file:{absolute}")
+            checks.append((expanded == "7", "absolute path used as-is"))
+    finally:
+        os.chdir(original_cwd)
+
+    passed = 0
+    for ok, description in checks:
+        marker = "✓" if ok else "✗"
+        print(f"  {marker} {description}")
+        if ok:
+            passed += 1
+
+    print(f"cwd fallback: {passed}/{len(checks)} passed\n")
+    return passed == len(checks)
+
+
 def main():
     tests = [
         test_inline_comment_stripped,
         test_hash_inside_quotes_preserved,
         test_specs_load_verbatim,
         test_expansion_echo_survives_rich_markup,
+        test_cwd_fallback_resolution,
     ]
 
     passed = 0

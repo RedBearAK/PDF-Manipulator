@@ -463,6 +463,12 @@ Each line of the file is one spec — any syntax from this tutorial. Groups
 appear in the file's line order, so with `--respect-groups` you get one
 output file per line, in a predictable sequence.
 
+Relative paths are resolved against the PDF's own directory first (pattern
+files usually travel with the documents they describe), then against the
+current working directory — with a note when the fallback is used, and an
+error naming both locations when neither has the file. Absolute paths are
+used as-is.
+
 You can also mix file selectors with inline specs:
 
 ```bash
