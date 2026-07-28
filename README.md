@@ -542,6 +542,7 @@ pdf-manipulator scans.pdf --extract-pages="40:60 & regex/i:'S\s*E\s*W\s*A\s*R\s*
 ### Extraction Options
 ```bash
 --separate-files          # Extract as separate documents
+--output-dir=DIR          # Write outputs here (default: beside the source PDF)
 --respect-groups          # Respect comma-separated groupings
 --filter-matches=CRITERIA # Filter groups by index or content
 --group-start=PATTERN     # Start new groups at pattern

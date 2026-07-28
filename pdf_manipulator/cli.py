@@ -375,6 +375,9 @@ def main():
     extraction = parser.add_argument_group('extraction options')
     extraction.add_argument('--separate-files', action='store_true',
         help='Extract pages as separate documents (one file per page). Default: single document')
+    extraction.add_argument('--output-dir', metavar='DIR',
+        help=('Directory for extracted output files (created if missing). '
+            'Default: outputs are written beside the source PDF.'))
     extraction.add_argument('--respect-groups', action='store_true',
         help='Respect comma-separated groupings: ranges→multi-page files, individuals→single files')
     extraction.add_argument('--dedup', 
@@ -526,6 +529,20 @@ def main():
     if not is_file and not is_folder:
         console.print(f"[red]Error: {args.path} is not a valid file or directory[/red]")
         sys.exit(1)
+
+    # Prepare the output directory before any operation needs it
+    if getattr(args, 'output_dir', None):
+        output_dir_path = Path(args.output_dir)
+        if output_dir_path.exists() and not output_dir_path.is_dir():
+            console.print(f"[red]Error: --output-dir exists but is not a directory: "
+                            f"{output_dir_path}[/red]")
+            sys.exit(1)
+        try:
+            output_dir_path.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            console.print(f"[red]Error: cannot create --output-dir "
+                            f"{output_dir_path}: {e}[/red]")
+            sys.exit(1)
 
     # Register sidecar text file (smart-pdf-ocr corrected text) as the text source
     if getattr(args, 'text_file', None):

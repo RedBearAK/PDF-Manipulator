@@ -132,7 +132,8 @@ def extract_pages(*args, **kwargs) -> tuple[Path, float]:
 
     Relevant OpCtx state: current_pdf_path, get_page_range_arg(), patterns,
     template, source_page, dry_run, dedup_strategy, use_timestamp,
-    custom_prefix, conflict_strategy, interactive.
+    custom_prefix, output_dir (outputs beside the source when None),
+    conflict_strategy, interactive.
 
     Smart naming: when both patterns and a template are set, the output
     filename is generated from extracted content via FilenameGenerator;
@@ -155,6 +156,7 @@ def extract_pages(*args, **kwargs) -> tuple[Path, float]:
     dedup_strategy = OpCtx.dedup_strategy
     use_timestamp = OpCtx.use_timestamp
     custom_prefix = OpCtx.custom_prefix
+    output_dir = OpCtx.output_dir
     conflict_strategy = OpCtx.conflict_strategy
     interactive = OpCtx.interactive
     
@@ -182,12 +184,13 @@ def extract_pages(*args, **kwargs) -> tuple[Path, float]:
         # Smart naming when patterns and a template are supplied; else simple naming
         if patterns and template:
             output_path = _generate_smart_output_path(
-                FilenameGenerator(), pdf_path, range_desc,
+                FilenameGenerator(output_dir), pdf_path, range_desc,
                 patterns, template, source_page
             )
         else:
             output_path = generate_extraction_filename(
-                pdf_path, range_desc, 'single', use_timestamp, custom_prefix
+                pdf_path, range_desc, 'single', use_timestamp, custom_prefix,
+                output_dir
             )
         
         # Handle conflict resolution
@@ -268,6 +271,7 @@ def extract_pages_grouped(*args, **kwargs) -> list[tuple[Path, float]]:
     dedup_strategy = OpCtx.dedup_strategy
     use_timestamp = OpCtx.use_timestamp
     custom_prefix = OpCtx.custom_prefix
+    output_dir = OpCtx.output_dir
     conflict_strategy = OpCtx.conflict_strategy
     interactive = OpCtx.interactive
     
@@ -318,7 +322,7 @@ def extract_pages_grouped(*args, **kwargs) -> list[tuple[Path, float]]:
             raise ValueError("No groups remaining after deduplication")
         
         output_files = []
-        smart_generator = FilenameGenerator() if (patterns and template) else None
+        smart_generator = FilenameGenerator(output_dir) if (patterns and template) else None
         
         for group_idx, group in enumerate(processed_groups):
             # FIXED: Handle both PageGroup objects and raw lists robustly
@@ -355,7 +359,8 @@ def extract_pages_grouped(*args, **kwargs) -> list[tuple[Path, float]]:
                 )
             else:
                 output_path = generate_extraction_filename(
-                    pdf_path, group_desc, 'grouped', use_timestamp, custom_prefix
+                    pdf_path, group_desc, 'grouped', use_timestamp, custom_prefix,
+                    output_dir
                 )
             
             # Handle conflicts and dry run for this group
@@ -432,6 +437,7 @@ def extract_pages_separate(*args, **kwargs) -> list[tuple[Path, float]]:
     dedup_strategy = OpCtx.dedup_strategy
     use_timestamp = OpCtx.use_timestamp
     custom_prefix = OpCtx.custom_prefix
+    output_dir = OpCtx.output_dir
     conflict_strategy = OpCtx.conflict_strategy
     interactive = OpCtx.interactive
     
@@ -458,7 +464,7 @@ def extract_pages_separate(*args, **kwargs) -> list[tuple[Path, float]]:
         
         output_files = []
         
-        smart_generator = FilenameGenerator() if (patterns and template) else None
+        smart_generator = FilenameGenerator(output_dir) if (patterns and template) else None
 
         for page_num in ordered_pages:
             page_desc = f"page{page_num:02d}"
@@ -474,7 +480,8 @@ def extract_pages_separate(*args, **kwargs) -> list[tuple[Path, float]]:
                 )
             else:
                 output_path = generate_extraction_filename(
-                    pdf_path, page_desc, 'separate', use_timestamp, custom_prefix
+                    pdf_path, page_desc, 'separate', use_timestamp, custom_prefix,
+                    output_dir
                 )
             
             # Handle conflict resolution for this page

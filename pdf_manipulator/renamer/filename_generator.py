@@ -32,9 +32,19 @@ class FilenameGenerator:
     - Graceful fallback when pattern extraction fails
     """
     
-    def __init__(self):
+    def __init__(self, output_dir: Path = None):
+        """
+        Args:
+            output_dir: Directory for generated output paths. When None,
+                outputs go beside the original PDF (the historical behavior).
+        """
         self.template_engine = TemplateEngine()
         self.pattern_processor = PatternProcessor()
+        self.output_dir = Path(output_dir) if output_dir else None
+
+    def _output_base(self, original_path: Path) -> Path:
+        """The directory generated paths are rooted in."""
+        return self.output_dir if self.output_dir else original_path.parent
     
     def generate_smart_filename(self, original_path: Path, page_range_desc: str,
                                patterns: list[str] = None, template: str = None,
@@ -66,7 +76,7 @@ class FilenameGenerator:
         # If no patterns or template provided, use simple naming
         if not patterns or not template:
             simple_filename = f"{original_path.stem}_pages{page_range_desc}.pdf"
-            simple_path = original_path.parent / simple_filename
+            simple_path = self._output_base(original_path) / simple_filename
             extraction_results['fallback_used'] = True
             extraction_results['template_result'] = simple_filename
             return self._resolve_conflicts(simple_path), extraction_results
@@ -94,7 +104,7 @@ class FilenameGenerator:
                 extraction_results['fallback_used'] = True
                 extraction_results['extraction_errors'].append("All pattern extractions failed")
                 simple_filename = f"{original_path.stem}_pages{page_range_desc}.pdf"
-                simple_path = original_path.parent / simple_filename
+                simple_path = self._output_base(original_path) / simple_filename
                 extraction_results['template_result'] = simple_filename
                 return self._resolve_conflicts(simple_path), extraction_results
             
@@ -115,7 +125,7 @@ class FilenameGenerator:
                 if not filename.lower().endswith('.pdf'):
                     filename += '.pdf'
                 
-                output_path = original_path.parent / filename
+                output_path = self._output_base(original_path) / filename
                 return self._resolve_conflicts(output_path), extraction_results
                 
             except Exception as e:
@@ -123,7 +133,7 @@ class FilenameGenerator:
                 extraction_results['fallback_used'] = True
                 extraction_results['extraction_errors'].append(f"Template application failed: {e}")
                 simple_filename = f"{original_path.stem}_pages{page_range_desc}.pdf"
-                simple_path = original_path.parent / simple_filename
+                simple_path = self._output_base(original_path) / simple_filename
                 extraction_results['template_result'] = simple_filename
                 return self._resolve_conflicts(simple_path), extraction_results
         
@@ -132,7 +142,7 @@ class FilenameGenerator:
             extraction_results['fallback_used'] = True
             extraction_results['extraction_errors'].append(f"Pattern parsing failed: {e}")
             simple_filename = f"{original_path.stem}_pages{page_range_desc}.pdf"
-            simple_path = original_path.parent / simple_filename
+            simple_path = self._output_base(original_path) / simple_filename
             extraction_results['template_result'] = simple_filename
             return self._resolve_conflicts(simple_path), extraction_results
         
@@ -141,7 +151,7 @@ class FilenameGenerator:
             extraction_results['fallback_used'] = True
             extraction_results['extraction_errors'].append(f"Unexpected error: {e}")
             simple_filename = f"{original_path.stem}_pages{page_range_desc}.pdf"
-            simple_path = original_path.parent / simple_filename
+            simple_path = self._output_base(original_path) / simple_filename
             extraction_results['template_result'] = simple_filename
             return self._resolve_conflicts(simple_path), extraction_results
     
@@ -351,7 +361,7 @@ class FilenameGenerator:
             return {
                 'filename_preview': simple_filename,
                 'extraction_preview': {},
-                'would_conflict': original_path.parent / simple_filename in Path().iterdir(),
+                'would_conflict': self._output_base(original_path) / simple_filename in Path().iterdir(),
                 'final_filename': simple_filename
             }
         
@@ -397,7 +407,7 @@ class FilenameGenerator:
             filename_preview = f"TEMPLATE_ERROR: {e}"
         
         # Check for conflicts
-        proposed_path = original_path.parent / filename_preview
+        proposed_path = self._output_base(original_path) / filename_preview
         would_conflict = proposed_path.exists()
         final_filename = self._resolve_conflicts(proposed_path).name if would_conflict else filename_preview
         

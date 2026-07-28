@@ -391,6 +391,10 @@ pdf-manipulator doc.pdf --extract-pages="1-5,10" --separate-files
 # Respect groupings: each comma-separated spec (or matched section)
 # becomes its own file; ranges stay multi-page
 pdf-manipulator doc.pdf --extract-pages="1-3,7,9-11" --respect-groups
+
+# Outputs go beside the source PDF by default; redirect them anywhere
+# (the directory is created if missing)
+pdf-manipulator doc.pdf --extract-pages="1-5" --output-dir=sorted_output/
 ```
 
 In interactive mode (no `--batch`), a multi-group selection shows the
@@ -935,6 +939,7 @@ invoice number in the group.
 |---|---|
 | `--extract-pages=SPEC` | select and extract pages |
 | `--separate-files` / `--respect-groups` | output mode |
+| `--output-dir=DIR` | write outputs here instead of beside the source |
 | `--scrape-text` / `--dump-text` | data extraction modes |
 | `--scrape-pattern=P` / `--scrape-patterns-file=F` | extraction patterns |
 | `--filename-template=T` | smart output naming |

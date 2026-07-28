@@ -170,7 +170,8 @@ def generate_extraction_filename(pdf_path: Path,
                                 page_description: str,
                                 extraction_mode: str = 'single',
                                 timestamp: bool = True,
-                                custom_prefix: str = None) -> Path:
+                                custom_prefix: str = None,
+                                output_dir: Path = None) -> Path:
     """
     Generate a smart filename for extraction operations.
     
@@ -233,7 +234,8 @@ def generate_extraction_filename(pdf_path: Path,
         else:
             filename_base = filename_base[:80]
     
-    return pdf_path.parent / f"{filename_base}.pdf"
+    base_dir = Path(output_dir) if output_dir else pdf_path.parent
+    return base_dir / f"{filename_base}.pdf"
 
 
 # def _clean_existing_filename(filename_stem: str) -> str:

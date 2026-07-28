@@ -1,2 +1,6 @@
 pypdf>=3.0.0
+pdfplumber>=0.10.0
 rich>=13.0.0
+
+# Test-only (tests generate their own fixture PDFs):
+# reportlab>=4.0.0

@@ -87,6 +87,7 @@ class OperationContext:
     # Naming settings
     use_timestamp = False
     custom_prefix = None
+    output_dir = None
     smart_names = False
     
     # State tracking
@@ -125,6 +126,7 @@ class OperationContext:
         cls.conflict_strategy = 'ask'
         cls.use_timestamp = False
         cls.custom_prefix = None
+        cls.output_dir = None
         cls.smart_names = False
         cls.operation_start_time = None
         cls.pdfs_processed = 0
@@ -177,6 +179,8 @@ class OperationContext:
         # Naming options
         cls.use_timestamp = getattr(args, 'use_timestamp', False)
         cls.custom_prefix = getattr(args, 'custom_prefix', None)
+        raw_output_dir = getattr(args, 'output_dir', None)
+        cls.output_dir = Path(raw_output_dir) if raw_output_dir else None
         cls.smart_names = cls.patterns is not None and cls.template is not None
         
         # Initialize operation timing
