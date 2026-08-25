@@ -23,6 +23,22 @@ Text sources, in priority order:
 3. pypdf extract_text() as a last-resort fallback when pdfplumber is missing
    or fails on a document.
 
+Extraction modes (set_text_mode / --text-mode):
+
+- 'flow' (default): characters are assembled in content-stream order
+  (pdfplumber use_text_flow=True). Correct for smart-pdf-ocr text layers and
+  for nearly all born-digital PDFs, and immune to the riffle-shuffle
+  interleaving that x-coordinate sorting produces when two text runs overlap
+  horizontally on the same baseline (e.g. "ForwardTinOgTAL" from
+  "Forwarding" + "TOTAL").
+- 'visual': characters are re-sorted by x-position (pdfplumber default).
+  Only needed for foreign PDFs whose content streams emit text in genuinely
+  scrambled order. Vulnerable to interleaving on overlapping runs.
+
+Changing the mode clears the extraction cache so cached text from one mode is
+never served for another. Sidecar text is unaffected by the mode: it is read
+verbatim and re-loaded from the registry on any cache miss.
+
 Results are cached per resolved PDF path so multiple patterns against the same
 document never re-extract.
 """
@@ -51,6 +67,15 @@ except ImportError:
 SIDECAR_PAGE_MARKER_RGX = re.compile(r'^[=\-]{3,}\s+page\s+(\d+)\s+[=\-]{3,}\s*$', re.IGNORECASE)
 
 
+# Recognized extraction modes. 'flow' = content-stream order (default),
+# 'visual' = x-coordinate sorted (pdfplumber's default behavior).
+TEXT_MODES = ('flow', 'visual')
+DEFAULT_TEXT_MODE = 'flow'
+
+# Current extraction mode. Module-level because text extraction is a
+# process-wide concern set once from CLI args (same pattern as OpCtx).
+_text_mode = DEFAULT_TEXT_MODE
+
 # Cache of extracted page texts. Key: resolved PDF path string.
 # Value: list of page text strings (0-indexed).
 _page_texts_cache = {}
@@ -65,11 +90,40 @@ def _cache_key(pdf_path: Path) -> str:
     return str(Path(pdf_path).resolve())
 
 
+def set_text_mode(mode: str):
+    """
+    Set the extraction mode: 'flow' (stream order) or 'visual' (x-sorted).
+
+    Changing the mode clears the extraction cache so text extracted in one
+    mode is never served for another. The sidecar registry is untouched;
+    sidecar text is mode-independent and re-loads on the next cache miss.
+
+    Raises:
+        ValueError: If mode is not one of TEXT_MODES.
+    """
+    global _text_mode, _page_texts_cache
+    if mode not in TEXT_MODES:
+        raise ValueError(
+            f"Unknown text mode: {mode!r} (expected one of {', '.join(TEXT_MODES)})")
+    if mode != _text_mode:
+        _page_texts_cache = {}
+    _text_mode = mode
+
+
+def get_text_mode() -> str:
+    """Return the current extraction mode ('flow' or 'visual')."""
+    return _text_mode
+
+
 def clear_text_cache():
-    """Clear the extraction cache and sidecar registry (useful for testing)."""
-    global _page_texts_cache, _sidecar_registry
+    """
+    Clear the extraction cache and sidecar registry and reset the extraction
+    mode to the default (useful for testing).
+    """
+    global _page_texts_cache, _sidecar_registry, _text_mode
     _page_texts_cache = {}
     _sidecar_registry = {}
+    _text_mode = DEFAULT_TEXT_MODE
 
 
 def register_text_file(pdf_path: Path, text_path: Path):
@@ -196,9 +250,15 @@ def get_page_texts(pdf_path: Path, total_pages: int = None) -> list[str]:
         _page_texts_cache[key] = padded
         return padded
 
-    texts = _extract_with_pdfplumber(pdf_path, total_pages)
-    if texts is None:
-        texts = _extract_with_pypdf(pdf_path, total_pages)
+    # Sidecar wins over extraction even after a cache clear (e.g. a mode
+    # change): re-load the registered text file rather than extracting.
+    sidecar_path = _sidecar_registry.get(key)
+    if sidecar_path is not None:
+        texts = parse_sidecar_text(sidecar_path.read_text(encoding='utf-8'))
+    else:
+        texts = _extract_with_pdfplumber(pdf_path, total_pages)
+        if texts is None:
+            texts = _extract_with_pypdf(pdf_path, total_pages)
 
     if len(texts) < total_pages:
         texts += [""] * (total_pages - len(texts))
@@ -235,13 +295,17 @@ def _extract_with_pdfplumber(pdf_path: Path, total_pages: int):
     if not PDFPLUMBER_AVAILABLE:
         return None
 
+    # 'flow' reads runs in content-stream order; 'visual' re-sorts characters
+    # by x-position (pdfplumber's default, interleave-prone on overlapping runs)
+    stream_order = _text_mode == 'flow'
+
     try:
         texts = []
         with pdfplumber.open(pdf_path) as pdf:
             page_limit = min(total_pages, len(pdf.pages)) if total_pages else len(pdf.pages)
             for i in range(page_limit):
                 try:
-                    text = pdf.pages[i].extract_text()
+                    text = pdf.pages[i].extract_text(use_text_flow=stream_order)
                     texts.append(text if text else "")
                 except Exception:
                     texts.append("")

@@ -355,6 +355,14 @@ def main():
             '(--dump-text) page markers, so dumped text can be corrected and fed '
             'back in. Applies to page selection patterns, scrape patterns, and '
             '--dump-text. Single-PDF mode only.'))
+    patterns.add_argument('--text-mode', choices=['flow', 'visual'], default='flow',
+        help=('Text extraction order. "flow" (default) reads text runs in '
+            'content-stream order: correct for smart-pdf-ocr PDFs and nearly all '
+            'born-digital PDFs, and immune to character interleaving when two '
+            'text runs overlap on a line. "visual" re-sorts characters by '
+            'x-position: only for foreign PDFs whose content streams emit text '
+            'in scrambled order. Applies to page selection patterns, scrape '
+            'patterns, and --dump-text.'))
 
     # NEW: Smart filename options
     naming = parser.add_argument_group('intelligent naming')
@@ -543,6 +551,14 @@ def main():
             console.print(f"[red]Error: cannot create --output-dir "
                             f"{output_dir_path}: {e}[/red]")
             sys.exit(1)
+
+    # Apply the text extraction mode BEFORE sidecar registration: changing
+    # the mode clears the extraction cache, which would wipe the sidecar's
+    # pre-populated text if it were registered first.
+    from pdf_manipulator.core.text_extraction import set_text_mode
+    set_text_mode(args.text_mode)
+    if args.text_mode != 'flow':
+        console.print(f"[dim]Text extraction mode: {args.text_mode}[/dim]")
 
     # Register sidecar text file (smart-pdf-ocr corrected text) as the text source
     if getattr(args, 'text_file', None):
