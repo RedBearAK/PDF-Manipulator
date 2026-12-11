@@ -117,7 +117,7 @@ def handle_folder_operations(args: argparse.Namespace, pdf_files: list[tuple[Pat
 def process_analyze_mode(args: argparse.Namespace, pdf_files: list[tuple[Path, int, float]]):
     """Handle analyze mode for folder operations."""
 
-    console.print("\n[blue]Analysis mode[/blue]")
+    console.print("\n[bright_blue]Analysis mode[/bright_blue]")
     
     # Analyze large PDFs (> 1MB or > 0.5MB per page)
     for pdf_path, page_count, file_size in pdf_files:
@@ -129,7 +129,7 @@ def process_analyze_mode(args: argparse.Namespace, pdf_files: list[tuple[Path, i
 def process_optimize_mode(args: argparse.Namespace, pdf_files: list[tuple[Path, int, float]]):
     """Handle optimize mode for folder operations."""
     
-    console.print("\n[blue]Optimization mode[/blue]")
+    console.print("\n[bright_blue]Optimization mode[/bright_blue]")
     
     for pdf_path, _, file_size in pdf_files:
         if args.batch or Confirm.ask(f"Optimize {pdf_path.name}?", default=True):
@@ -149,7 +149,7 @@ def process_extract_split_mode(args: argparse.Namespace, pdf_files: list[tuple[P
     # Determine operation
     if args.extract_pages:
         operation = "extract"
-        console.print(f"\n[blue]Extract pages mode: {args.extract_pages}[/blue]")
+        console.print(f"\n[bright_blue]Extract pages mode: {args.extract_pages}[/bright_blue]")
 
         if args.respect_groups:
             console.print("[dim]Mode: Respect groupings (ranges→multi-page, "
@@ -164,7 +164,7 @@ def process_extract_split_mode(args: argparse.Namespace, pdf_files: list[tuple[P
             _show_batch_pattern_preview(pdf_files, patterns, template, source_page)
     else:
         operation = "split"
-        console.print("\n[blue]Split pages mode[/blue]")
+        console.print("\n[bright_blue]Split pages mode[/bright_blue]")
 
     # Show dry-run indicator
     if dry_run:
@@ -334,7 +334,7 @@ def process_interactive_extract(args: argparse.Namespace, pdf_files: list[tuple[
                 
                 # # Show extraction preview
                 # page_list = format_page_ranges(pages_to_extract)
-                # console.print(f"[blue]Would extract pages: {page_list}[/blue]")
+                # console.print(f"[bright_blue]Would extract pages: {page_list}[/bright_blue]")
 
                 # Show unmatched pages info
                 show_page_selection_preview(pages_to_extract, page_count)

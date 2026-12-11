@@ -249,7 +249,7 @@ def preview_group_filtering(groups: list[PageGroup], filter_criteria: str,
                             pdf_path: Path, total_pages: int, show_details: bool = True) -> None:
     """Preview what groups would be filtered (for dry-run or debugging)."""
     
-    console.print(f"\n[blue]Filter Preview: '{filter_criteria}'[/blue]")
+    console.print(f"\n[bright_blue]Filter Preview: '{filter_criteria}'[/bright_blue]")
     console.print(f"Original groups: {len(groups)}")
     
     try:
@@ -266,7 +266,7 @@ def preview_group_filtering(groups: list[PageGroup], filter_criteria: str,
                     status = "✗ SKIP"
                     style = "red"
                     
-                page_desc = f"page {group.pages[0]}" if len(group.pages) == 1 else f"pages {group.pages[0]}-{group.pages[-1]}"
+                page_desc = f"page p{group.pages[0]}" if len(group.pages) == 1 else f"pages p{group.pages[0]}-p{group.pages[-1]}"
                 console.print(f"  [{style}]{status}[/{style}] Group {i+1}: {page_desc} ({group.original_spec})")
         
     except Exception as e:

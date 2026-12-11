@@ -5,6 +5,7 @@ from rich.console import Console
 from rich.table import Table
 from rich.prompt import Confirm, Prompt
 from pdf_manipulator.core.parser import PageGroup
+from pdf_manipulator.page_labels import page_label, format_page_labels
 
 console = Console()
 
@@ -116,9 +117,9 @@ def decide_extraction_mode(pages_to_extract: set[int], groups: list[PageGroup], 
             page_num = group.pages[0]
             spec = getattr(group, 'original_spec', '') or ''
             if spec.strip() and spec.strip() != str(page_num):
-                console.print(f"  {'Single:':<{label_width}}{spec} → page {page_num}")
+                console.print(f"  {'Single:':<{label_width}}{spec} → page {page_label(page_num)}")
             else:
-                console.print(f"  {'Single:':<{label_width}}page {page_num}")
+                console.print(f"  {'Single:':<{label_width}}page {page_label(page_num)}")
         else:
             sorted_pages = sorted(group.pages)
             if group.is_range and len(group.pages) > 1:
@@ -127,11 +128,11 @@ def decide_extraction_mode(pages_to_extract: set[int], groups: list[PageGroup], 
                                     for i in range(1, len(sorted_pages)))
 
                 if is_consecutive:
-                    console.print(f"  {'Range:':<{label_width}}{group.original_spec} → pages {sorted_pages[0]}-{sorted_pages[-1]}")
+                    console.print(f"  {'Range:':<{label_width}}{group.original_spec} → pages {page_label(sorted_pages[0])}-{page_label(sorted_pages[-1])}")
                 else:
-                    console.print(f"  {'Group:':<{label_width}}{group.original_spec} → {len(group.pages)} pages {sorted_pages}")
+                    console.print(f"  {'Group:':<{label_width}}{group.original_spec} → {len(group.pages)} pages: {format_page_labels(sorted_pages)}")
             else:
-                console.print(f"  {'Group:':<{label_width}}{group.original_spec} → {len(group.pages)} pages {sorted_pages}")
+                console.print(f"  {'Group:':<{label_width}}{group.original_spec} → {len(group.pages)} pages: {format_page_labels(sorted_pages)}")
     
 
 

@@ -583,7 +583,7 @@ def main():
 
     # Process regular operations based on input type
     if is_file:
-        console.print(f"[blue]Processing file: {args.path.absolute()}[/blue]\n")
+        console.print(f"[bright_blue]Processing file: {args.path.absolute()}[/bright_blue]\n")
         pdf_files = scan_file(args.path)
         if not pdf_files:
             console.print("[red]Failed to read PDF file[/red]")
@@ -600,7 +600,7 @@ def main():
 
         process_single_file_operations(args, pdf_files)
     else:
-        console.print(f"[blue]Scanning {args.path.absolute()}...[/blue]\n")
+        console.print(f"[bright_blue]Scanning {args.path.absolute()}...[/bright_blue]\n")
         pdf_files = scan_folder(args.path)
         if not pdf_files:
             console.print("[yellow]No PDF files found![/yellow]")
@@ -654,7 +654,7 @@ def handle_ghostscript_operations(args: argparse.Namespace, is_file: bool, is_fo
             console.print("[red]Error: --gs-fix can only be used with a single PDF file[/red]")
             sys.exit(1)
 
-        console.print(f"[blue]Ghostscript fix: {args.path.absolute()}[/blue]\n")
+        console.print(f"[bright_blue]Ghostscript fix: {args.path.absolute()}[/bright_blue]\n")
         
         # Check if file is malformed
         is_malformed, description = detect_malformed_pdf(args.path)
@@ -690,7 +690,7 @@ def handle_ghostscript_operations(args: argparse.Namespace, is_file: bool, is_fo
             console.print("[red]Error: --gs-batch-fix can only be used with a folder[/red]")
             sys.exit(1)
 
-        console.print(f"[blue]Ghostscript batch fix: {args.path.absolute()}[/blue]\n")
+        console.print(f"[bright_blue]Ghostscript batch fix: {args.path.absolute()}[/bright_blue]\n")
 
         try:
             results = safe_batch_fix_pdfs(
@@ -701,7 +701,7 @@ def handle_ghostscript_operations(args: argparse.Namespace, is_file: bool, is_fo
             )
 
             if results:
-                console.print(f"\n[blue]Summary:[/blue]")
+                console.print(f"\n[bright_blue]Summary:[/bright_blue]")
                 for file_path, message in results:
                     console.print(f"  {file_path.name}: {message}")
             else:
@@ -828,7 +828,7 @@ def _run_scrape_text(args: argparse.Namespace, pdf_paths: list) -> int:
     rows = []
 
     for pdf_path in pdf_paths:
-        console.print(f"[blue]Scraping: {pdf_path.name}[/blue]")
+        console.print(f"[bright_blue]Scraping: {pdf_path.name}[/bright_blue]")
         try:
             results = processor.process_pdf_with_patterns(pdf_path, patterns)
         except Exception as e:

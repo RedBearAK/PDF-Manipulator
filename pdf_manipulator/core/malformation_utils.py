@@ -136,7 +136,7 @@ def offer_malformation_fix(pdf_path: Path,
             console.print("[yellow]Batch mode with --no-auto-fix: continuing with malformed PDF[/yellow]")
             return pdf_path
         else:
-            console.print("[blue]Batch mode: automatically fixing malformed PDF[/blue]")
+            console.print("[bright_blue]Batch mode: automatically fixing malformed PDF[/bright_blue]")
             return _attempt_fix_with_feedback(pdf_path, operation_context, auto_mode=True)
     
     # Interactive mode - ask user
@@ -190,16 +190,16 @@ def _handle_no_ghostscript(pdf_path: Path, operation_context: str, batch_mode: b
     if Confirm.ask(f"Continue {operation_context} with malformed PDF anyway?", default=True):
         return pdf_path
     else:
-        console.print(f"[blue]{operation_context.title()} cancelled[/blue]")
+        console.print(f"[bright_blue]{operation_context.title()} cancelled[/bright_blue]")
         return None
 
 
 def _attempt_fix_with_feedback(pdf_path: Path, operation_context: str, auto_mode: bool = False) -> Optional[Path]:
     """Attempt to fix PDF with appropriate user feedback."""
     if auto_mode:
-        console.print(f"[blue]Auto-fixing {pdf_path.name} with Ghostscript...[/blue]")
+        console.print(f"[bright_blue]Auto-fixing {pdf_path.name} with Ghostscript...[/bright_blue]")
     else:
-        console.print(f"\n[blue]Fixing {pdf_path.name} with Ghostscript...[/blue]")
+        console.print(f"\n[bright_blue]Fixing {pdf_path.name} with Ghostscript...[/bright_blue]")
     
     output_path, was_created_new, status_message = fix_pdf_idempotent(pdf_path)
     
@@ -221,7 +221,7 @@ def _attempt_fix_with_feedback(pdf_path: Path, operation_context: str, auto_mode
             console.print(f"[yellow]Continuing {operation_context} with malformed PDF (results may be suboptimal)[/yellow]")
             return pdf_path
         else:
-            console.print(f"[blue]{operation_context.title()} cancelled[/blue]")
+            console.print(f"[bright_blue]{operation_context.title()} cancelled[/bright_blue]")
             return None
 
 
@@ -241,7 +241,7 @@ def check_and_fix_malformation_early(pdf_files: list, args) -> list:
         )
         
         if fixed_path is None:
-            console.print("[blue]Scanning cancelled[/blue]")
+            console.print("[bright_blue]Scanning cancelled[/bright_blue]")
             sys.exit(0)
         
         # Update file info if PDF was fixed
@@ -349,7 +349,7 @@ def check_and_fix_malformation_with_args(pdf_files: list[tuple[Path, int, float]
     else:
         if batch_mode and not no_auto_fix:
             # Auto-fix each file in batch mode
-            console.print("[blue]Batch mode: auto-fixing malformed PDFs[/blue]")
+            console.print("[bright_blue]Batch mode: auto-fixing malformed PDFs[/bright_blue]")
             fixed_files = []
             
             for pdf_path, page_count, file_size in pdf_files:

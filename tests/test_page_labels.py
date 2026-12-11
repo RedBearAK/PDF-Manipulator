@@ -18,7 +18,12 @@ from pathlib import Path
 # Make project root importable when run directly from anywhere
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from pdf_manipulator.ui_enhanced import format_page_labels, describe_unselected_pages
+from pdf_manipulator.page_labels import (
+    page_label,
+    format_page_labels,
+    format_page_sequence,
+    describe_unselected_pages,
+)
 
 
 def test_format_page_labels():
@@ -55,8 +60,25 @@ def test_describe_unselected_pages():
     return ok
 
 
+def test_format_page_sequence():
+    """Order is kept and nothing is folded into ranges."""
+    print("=== format_page_sequence / page_label ===")
+    cases = [
+        ([11, 28, 12, 1, 2, 3], "p11, p28, p12, p1, p2, p3"),
+        ([], "none"),
+    ]
+    ok = page_label(28) == "p28"
+    print(f"{'✓' if ok else '✗'} page_label(28) -> {page_label(28)!r}")
+    for pages, expected in cases:
+        result = format_page_sequence(pages)
+        passed = result == expected
+        ok = ok and passed
+        print(f"{'✓' if passed else '✗'} {pages} -> {result!r}")
+    return ok
+
+
 def main():
-    tests = [test_format_page_labels, test_describe_unselected_pages]
+    tests = [test_format_page_labels, test_format_page_sequence, test_describe_unselected_pages]
     passed = 0
     for test in tests:
         if test():

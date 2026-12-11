@@ -209,7 +209,7 @@ class PageAnalyzer:
                 tmp_path.unlink(missing_ok=True)
                 
         except Exception as e:
-            console.print(f"[dim]Warning: Could not calculate size for page {page_number}: {e}[/dim]")
+            console.print(f"[dim]Warning: Could not calculate size for page p{page_number}: {e}[/dim]")
             # Fallback: estimate based on total file size
             total_size = self.pdf_path.stat().st_size
             total_pages = len(self.reader.pages)

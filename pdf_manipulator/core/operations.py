@@ -23,6 +23,7 @@ from pdf_manipulator.renamer.filename_generator import FilenameGenerator
 from pdf_manipulator.core.operation_context import OpCtx, get_cached_parsing_results, get_parsed_pages
 from pdf_manipulator.core.warning_suppression import suppress_pdf_warnings
 from pdf_manipulator.ui_enhanced import show_extraction_summary
+from pdf_manipulator.page_labels import page_label, format_page_sequence
 
 console = Console()
 
@@ -223,9 +224,9 @@ def extract_pages(*args, **kwargs) -> tuple[Path, float]:
         
         # Show page order information if order was preserved
         if any(getattr(group, 'preserve_order', False) for group in groups):
-            console.print(f"[green]✓ Extracted pages in specified order: {', '.join(map(str, ordered_pages))}[/green]")
+            console.print(f"[green]✓ Extracted pages in specified order: {format_page_sequence(ordered_pages)}[/green]")
         else:
-            console.print(f"[green]✓ Extracted {len(ordered_pages)} pages: {', '.join(map(str, ordered_pages))}[/green]")
+            console.print(f"[green]✓ Extracted {len(ordered_pages)} pages: {format_page_sequence(ordered_pages)}[/green]")
         
         # Show extraction summary (unmatched pages)
         show_extraction_summary(pages_to_extract)
@@ -290,7 +291,7 @@ def extract_pages_grouped(*args, **kwargs) -> list[tuple[Path, float]]:
             
             return resolved_paths[0]
         else:
-            console.print(f"[cyan]Group {group_idx+1} (pages {group_pages}) would create:[/cyan] {output_path.name}")
+            console.print(f"[cyan]Group {group_idx+1} (pages {format_page_sequence(group_pages)}) would create:[/cyan] {output_path.name}")
             return None
     
     try:
@@ -385,7 +386,7 @@ def extract_pages_grouped(*args, **kwargs) -> list[tuple[Path, float]]:
             # Show group extraction info
             preserve_order = hasattr(group, 'preserve_order') and getattr(group, 'preserve_order', False)
             if preserve_order:
-                console.print(f"[green]✓ Group {group_idx+1} (pages in order): {', '.join(map(str, group_pages))}[/green]")
+                console.print(f"[green]✓ Group {group_idx+1} (pages in order): {format_page_sequence(group_pages)}[/green]")
             else:
                 console.print(f"[green]✓ Group {group_idx+1}: {len(group_pages)} pages[/green]")
         
@@ -491,13 +492,13 @@ def extract_pages_separate(*args, **kwargs) -> list[tuple[Path, float]]:
                 
                 if not resolved_paths:
                     # User chose to skip this page
-                    console.print(f"[yellow]Skipping page {page_num}: {output_path.name}[/yellow]")
+                    console.print(f"[yellow]Skipping page {page_label(page_num)}: {output_path.name}[/yellow]")
                     continue  # Skip this page, continue with next
                 
                 output_path = resolved_paths[0]  # Use the resolved path for this page
 
             if dry_run:
-                console.print(f"[cyan]Page {page_num} would create:[/cyan] {output_path.name}")
+                console.print(f"[cyan]Page {page_label(page_num)} would create:[/cyan] {output_path.name}")
                 continue
             
             # Create single-page PDF
@@ -512,7 +513,7 @@ def extract_pages_separate(*args, **kwargs) -> list[tuple[Path, float]]:
             file_size = output_path.stat().st_size / 1024 / 1024  # MB
             output_files.append((output_path, file_size))
             
-            console.print(f"[green]✓ Extracted page {page_num}:[/green] {output_path.name} ({file_size:.2f} MB)")
+            console.print(f"[green]✓ Extracted page {page_label(page_num)}:[/green] {output_path.name} ({file_size:.2f} MB)")
         
         if not dry_run and output_files:
             console.print(f"[green]✓ Created {len(output_files)} separate files[/green]")
@@ -694,7 +695,7 @@ def split_to_pages(pdf_path: Path, dry_run: bool = False) -> list[tuple[Path, fl
             return []
         
         # Actually split the pages
-        console.print(f"[blue]Splitting {pdf_path.name} into {total_pages} pages...[/blue]")
+        console.print(f"[bright_blue]Splitting {pdf_path.name} into {total_pages} pages...[/bright_blue]")
         
         for page_num in range(1, total_pages + 1):
             # Create output path for this page
@@ -712,7 +713,7 @@ def split_to_pages(pdf_path: Path, dry_run: bool = False) -> list[tuple[Path, fl
             output_files.append((output_path, file_size))
             
             # Show progress for each page
-            console.print(f"[green]  ✓ Created page {page_num}:[/green] {output_path.name} ({file_size:.2f} MB)")
+            console.print(f"[green]  ✓ Created page {page_label(page_num)}:[/green] {output_path.name} ({file_size:.2f} MB)")
         
         console.print(f"[green]✓ Split complete: {len(output_files)} files created[/green]")
         return output_files

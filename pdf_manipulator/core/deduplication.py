@@ -45,7 +45,7 @@ def detect_duplicates(groups: list) -> dict:
         overlap_lines = []
         for page in sorted(duplicate_pages):
             group_specs = [spec for _, spec in page_to_groups[page]]
-            overlap_lines.append(f"  Page {page} appears in: {', '.join(group_specs)}")
+            overlap_lines.append(f"  Page p{page} appears in: {', '.join(group_specs)}")
         overlap_summary = "\n".join(overlap_lines)
     
     return {

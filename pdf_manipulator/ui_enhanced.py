@@ -10,6 +10,8 @@ from rich.prompt import Prompt, Confirm
 from rich.table import Table
 from rich.panel import Panel
 
+from pdf_manipulator.page_labels import format_page_labels, describe_unselected_pages
+
 console = Console()
 
 
@@ -189,42 +191,6 @@ def format_page_ranges(pages: set[int]) -> str:
     return ", ".join(ranges)
 
 
-def format_page_labels(pages: set[int]) -> str:
-    """
-    Format page numbers as labelled page references, for messages a human reads.
-
-    A bare number after "Pages not selected:" reads as a count ("28 pages")
-    when it is really one page number ("page 28"). Prefixing every number with
-    "p" makes each one unmistakably a page reference.
-
-    Examples:
-        >>> format_page_labels({28})
-        'p28'
-        >>> format_page_labels({1, 2, 3, 5, 7, 8, 9})
-        'p1-p3, p5, p7-p9'
-        >>> format_page_labels(set())
-        'none'
-    """
-    if not pages:
-        return "none"
-
-    labelled = []
-    for part in format_page_ranges(pages).split(", "):
-        labelled.append("-".join(f"p{number}" for number in part.split("-")))
-
-    return ", ".join(labelled)
-
-
-def describe_unselected_pages(unmatched_pages: set[int], total_pages: int) -> str:
-    """
-    One line naming the pages left out: the count first, then labelled page numbers.
-
-    Example: 'Pages not selected (1 of 48): p28'
-    """
-    return (f"Pages not selected ({len(unmatched_pages)} of {total_pages}): "
-            f"{format_page_labels(unmatched_pages)}")
-
-
 def show_extraction_preview(pdf_path: Path, pages_to_extract: set, groups: list, 
                             extraction_mode: str, output_paths: list[Path]) -> bool:
     """
@@ -266,7 +232,7 @@ def show_extraction_preview(pdf_path: Path, pages_to_extract: set, groups: list,
         console.print(f"\n[yellow]Groups ({len(groups)}):[/yellow]")
         for i, group in enumerate(groups, 1):
             if hasattr(group, 'pages') and group.pages:
-                pages_str = ', '.join(map(str, sorted(group.pages)[:5]))
+                pages_str = ', '.join(f"p{page}" for page in sorted(group.pages)[:5])
                 if len(group.pages) > 5:
                     pages_str += f" ... ({len(group.pages)} total)"
                 spec = getattr(group, 'original_spec', f"group{i}")
@@ -304,7 +270,7 @@ def show_page_selection_preview(pages_to_extract: set[int], total_pages: int = N
     
     # Show formatted page list
     page_list = format_page_labels(pages_to_extract)
-    console.print(f"[blue]Would extract pages ({len(pages_to_extract)} of {total_pages}): {page_list}[/blue]")
+    console.print(f"[bright_blue]Would extract pages ({len(pages_to_extract)} of {total_pages}): {page_list}[/bright_blue]")
     
     # Show unmatched pages info
     unextracted_count = total_pages - len(pages_to_extract)

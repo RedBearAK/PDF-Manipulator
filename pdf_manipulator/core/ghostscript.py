@@ -148,7 +148,7 @@ def run_ghostscript_command(args: List[str], timeout: int = 60) -> subprocess.Co
 
 def fix_malformed_pdf(input_path: Path, quality: str = "default") -> Tuple[Path, float]:
     """Fix with content-only hash comparison."""
-    console.print(f"[blue]Fixing malformed PDF with Ghostscript...[/blue]")
+    console.print(f"[bright_blue]Fixing malformed PDF with Ghostscript...[/bright_blue]")
     console.print(f"[dim]Quality: {quality}[/dim]")
     
     # Create in temp directory first
@@ -249,7 +249,7 @@ def compress_pdf(input_path: Path, quality: str = "ebook") -> Tuple[Path, float]
     Returns:
         Tuple of (output_path, new_size_mb)
     """
-    console.print(f"[blue]Compressing PDF with Ghostscript...[/blue]")
+    console.print(f"[bright_blue]Compressing PDF with Ghostscript...[/bright_blue]")
     console.print(f"[dim]Quality: {quality}[/dim]")
     
     # Create in temp directory first
@@ -449,13 +449,13 @@ def safe_batch_fix_pdfs(folder_path: Path, recursive: bool = False,
     # Filter hidden files
     pdf_files = [f for f in pdf_files if not f.name.startswith('.')]
     
-    console.print(f"[blue]Found {len(pdf_files)} PDF files[/blue]")
+    console.print(f"[bright_blue]Found {len(pdf_files)} PDF files[/bright_blue]")
     
     results = []
     malformed_files = []
     
     # First pass: detect malformed files
-    console.print("[blue]Scanning for malformed PDFs...[/blue]")
+    console.print("[bright_blue]Scanning for malformed PDFs...[/bright_blue]")
     for pdf_file in pdf_files:
         is_malformed, description = detect_malformed_pdf(pdf_file)
         if is_malformed:
@@ -469,7 +469,7 @@ def safe_batch_fix_pdfs(folder_path: Path, recursive: bool = False,
     console.print(f"\n[yellow]Found {len(malformed_files)} malformed PDFs[/yellow]")
     
     if dry_run:
-        console.print("[blue]DRY RUN - would fix these files:[/blue]")
+        console.print("[bright_blue]DRY RUN - would fix these files:[/bright_blue]")
         for pdf_file, desc in malformed_files:
             console.print(f"  • {pdf_file.name}")
         return [(f, "Would fix: " + desc) for f, desc in malformed_files]

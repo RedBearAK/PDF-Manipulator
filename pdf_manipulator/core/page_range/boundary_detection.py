@@ -56,7 +56,7 @@ def apply_boundary_detection(groups: list[PageGroup],
     if start_pattern:
         try:
             start_pages = set(parse_pattern_expression(start_pattern, pdf_path, total_pages))
-            console.print(f"[dim]    Start boundaries at pages: {sorted(start_pages)}[/dim]")
+            console.print(f"[dim]    Start boundaries at pages: {', '.join(f'p{page}' for page in sorted(start_pages))}[/dim]")
         except ValueError as e:
             raise ValueError(f"Invalid start boundary pattern: {e}")
     
@@ -64,7 +64,7 @@ def apply_boundary_detection(groups: list[PageGroup],
     if end_pattern:
         try:
             end_pages = set(parse_pattern_expression(end_pattern, pdf_path, total_pages))
-            console.print(f"[dim]    End boundaries at pages: {sorted(end_pages)}[/dim]")
+            console.print(f"[dim]    End boundaries at pages: {', '.join(f'p{page}' for page in sorted(end_pages))}[/dim]")
         except ValueError as e:
             raise ValueError(f"Invalid end boundary pattern: {e}")
     

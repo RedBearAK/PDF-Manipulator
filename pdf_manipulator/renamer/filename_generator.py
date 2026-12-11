@@ -263,9 +263,9 @@ class FilenameGenerator:
                     # Single match
                     pages_info = ""
                     if 'selected_from_page' in debug_info:
-                        pages_info = f" (page {debug_info['selected_from_page']})"
+                        pages_info = f" (page p{debug_info['selected_from_page']})"
                     elif 'pages_searched' in result and result['pages_searched']:
-                        pages_info = f" (searched pages {', '.join(map(str, result['pages_searched']))})"
+                        pages_info = f" (searched pages {', '.join(f'p{page}' for page in result['pages_searched'])})"
                     
                     console.print(f"  ✓ {var_name}: \"{match_text}\"{pages_info}")
                 
