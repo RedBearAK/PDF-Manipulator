@@ -189,6 +189,42 @@ def format_page_ranges(pages: set[int]) -> str:
     return ", ".join(ranges)
 
 
+def format_page_labels(pages: set[int]) -> str:
+    """
+    Format page numbers as labelled page references, for messages a human reads.
+
+    A bare number after "Pages not selected:" reads as a count ("28 pages")
+    when it is really one page number ("page 28"). Prefixing every number with
+    "p" makes each one unmistakably a page reference.
+
+    Examples:
+        >>> format_page_labels({28})
+        'p28'
+        >>> format_page_labels({1, 2, 3, 5, 7, 8, 9})
+        'p1-p3, p5, p7-p9'
+        >>> format_page_labels(set())
+        'none'
+    """
+    if not pages:
+        return "none"
+
+    labelled = []
+    for part in format_page_ranges(pages).split(", "):
+        labelled.append("-".join(f"p{number}" for number in part.split("-")))
+
+    return ", ".join(labelled)
+
+
+def describe_unselected_pages(unmatched_pages: set[int], total_pages: int) -> str:
+    """
+    One line naming the pages left out: the count first, then labelled page numbers.
+
+    Example: 'Pages not selected (1 of 48): p28'
+    """
+    return (f"Pages not selected ({len(unmatched_pages)} of {total_pages}): "
+            f"{format_page_labels(unmatched_pages)}")
+
+
 def show_extraction_preview(pdf_path: Path, pages_to_extract: set, groups: list, 
                             extraction_mode: str, output_paths: list[Path]) -> bool:
     """
@@ -221,8 +257,7 @@ def show_extraction_preview(pdf_path: Path, pages_to_extract: set, groups: list,
     if len(pages_to_extract) < total_pages:
         all_pages = set(range(1, total_pages + 1))
         unmatched_pages = all_pages - pages_to_extract
-        unmatched_formatted = format_page_ranges(unmatched_pages)
-        console.print(f"[dim]Pages not selected: {unmatched_formatted}[/dim]")
+        console.print(f"[dim]{describe_unselected_pages(unmatched_pages, total_pages)}[/dim]")
     
     console.print(f"[bold]Mode:[/bold] {extraction_mode}")
     
@@ -268,16 +303,15 @@ def show_page_selection_preview(pages_to_extract: set[int], total_pages: int = N
         total_pages = OpCtx.current_page_count
     
     # Show formatted page list
-    page_list = format_page_ranges(pages_to_extract)
-    console.print(f"[blue]Would extract pages: {page_list}[/blue]")
+    page_list = format_page_labels(pages_to_extract)
+    console.print(f"[blue]Would extract pages ({len(pages_to_extract)} of {total_pages}): {page_list}[/blue]")
     
     # Show unmatched pages info
     unextracted_count = total_pages - len(pages_to_extract)
     if unextracted_count > 0:
         all_pages = set(range(1, total_pages + 1))
         unmatched_pages = all_pages - pages_to_extract
-        unmatched_formatted = format_page_ranges(unmatched_pages)
-        console.print(f"[dim]Pages not selected: {unmatched_formatted}[/dim]")
+        console.print(f"[dim]{describe_unselected_pages(unmatched_pages, total_pages)}[/dim]")
     else:
         console.print(f"[dim]All {total_pages} pages selected[/dim]")
 
@@ -305,7 +339,7 @@ def show_extraction_summary(pages_extracted: set[int], total_pages: int = None) 
     # if unextracted_count > 0:
     all_pages = set(range(1, total_pages + 1))
     unmatched_pages = all_pages - pages_extracted
-    unmatched_formatted = format_page_ranges(unmatched_pages)
+    unmatched_formatted = format_page_labels(unmatched_pages)
     
     console.print(f"\n[dim]Extraction summary:[/dim]")
     console.print(f"[dim]  Total pages: {total_pages}[/dim]")
