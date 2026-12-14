@@ -61,10 +61,14 @@ def test_describe_unselected_pages():
 
 
 def test_format_page_sequence():
-    """Order is kept and nothing is folded into ranges."""
+    """Order is kept; only neighbours that already run consecutively are folded."""
     print("=== format_page_sequence / page_label ===")
     cases = [
-        ([11, 28, 12, 1, 2, 3], "p11, p28, p12, p1, p2, p3"),
+        ([11, 28, 12, 1, 2, 3], "p11, p28, p12, p1-p3"),
+        ([11, 12, 28], "p11-p12, p28"),
+        ([5, 4, 3, 9], "p5-p3, p9"),
+        ([1, 2, 1, 2], "p1-p2, p1-p2"),
+        ([7, 3, 9], "p7, p3, p9"),
         ([], "none"),
     ]
     ok = page_label(28) == "p28"

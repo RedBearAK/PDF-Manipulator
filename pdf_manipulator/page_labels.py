@@ -20,20 +20,47 @@ def page_label(page: int) -> str:
 
 def format_page_sequence(pages) -> str:
     """
-    Pages in the order given, each labelled, with no range folding.
+    Pages in the order given, each labelled, with consecutive runs folded.
 
-    For lists where the order is the information (extraction order).
+    For lists where the order is the information (extraction order). The
+    order is never changed: only neighbours that already count up by one
+    (or down by one) are joined into a range, so every page is still shown.
 
     Examples:
-        >>> format_page_sequence([11, 28, 12])
-        'p11, p28, p12'
+        >>> format_page_sequence([11, 28, 12, 1, 2, 3, 4, 13, 14])
+        'p11, p28, p12, p1-p4, p13-p14'
+        >>> format_page_sequence([5, 4, 3, 9])
+        'p5-p3, p9'
         >>> format_page_sequence([])
         'none'
     """
-    labelled = [page_label(page) for page in pages]
-    if not labelled:
+    ordered = list(pages)
+    if not ordered:
         return "none"
-    return ", ".join(labelled)
+
+    runs = []
+    start = ordered[0]
+    end = start
+    step = 0
+    for page in ordered[1:]:
+        delta = page - end
+        if delta in (1, -1) and step in (0, delta):
+            end = page
+            step = delta
+            continue
+        runs.append((start, end))
+        start = page
+        end = page
+        step = 0
+    runs.append((start, end))
+
+    parts = []
+    for first, last in runs:
+        if first == last:
+            parts.append(page_label(first))
+        else:
+            parts.append(f"{page_label(first)}-{page_label(last)}")
+    return ", ".join(parts)
 
 
 def format_page_labels(pages) -> str:
